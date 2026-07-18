@@ -1,0 +1,1220 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LA MATRIZ · Diagnóstico Financiero</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=IBM+Plex+Sans+Condensed:wght@600;700&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#EEF1F4;
+  --paper-2:#F7F9FA;
+  --bar:#DDE8DF;
+  --ink:#16232E;
+  --ink-2:#4A5C6A;
+  --ink-3:#8093A2;
+  --rule:#C3CDD6;
+  --rule-2:#DCE3E9;
+  --haber:#1E7A5A;
+  --haber-bg:#E2F0E9;
+  --debe:#A8322D;
+  --debe-bg:#F7E4E2;
+  --aten:#8A5A0B;
+  --aten-bg:#F7EEDC;
+  --sans:"IBM Plex Sans",system-ui,sans-serif;
+  --cond:"IBM Plex Sans Condensed","IBM Plex Sans",system-ui,sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-text-size-adjust:100%}
+body{
+  background:var(--paper);
+  color:var(--ink);
+  font-family:var(--sans);
+  font-size:15px;
+  line-height:1.55;
+  padding:0 0 80px;
+  background-image:linear-gradient(var(--rule-2) 1px,transparent 1px);
+  background-size:100% 28px;
+}
+.wrap{max-width:940px;margin:0 auto;padding:0 16px}
+.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.num{font-family:var(--mono);font-variant-numeric:tabular-nums;font-weight:600}
+
+/* ---------- masthead ---------- */
+.mast{border-bottom:2.5px solid var(--ink);padding:26px 0 12px;margin-bottom:0}
+.eyebrow{
+  font-family:var(--mono);font-size:10px;letter-spacing:.18em;text-transform:uppercase;
+  color:var(--ink-3);display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px
+}
+.mast h1{
+  font-family:var(--cond);font-weight:700;font-size:clamp(38px,8vw,68px);
+  line-height:.92;letter-spacing:-.02em;margin:6px 0 4px
+}
+.mast .sub{font-size:14px;color:var(--ink-2);max-width:62ch}
+
+/* ---------- hud ---------- */
+.hud{
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));
+  border:1px solid var(--rule);border-top:none;background:var(--paper-2)
+}
+.hud div{padding:9px 12px;border-right:1px solid var(--rule-2)}
+.hud div:last-child{border-right:none}
+.hud dt{font-family:var(--mono);font-size:9px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-3)}
+.hud dd{font-family:var(--mono);font-size:19px;font-weight:600;font-variant-numeric:tabular-nums;line-height:1.2}
+.hud .bar-wrap{grid-column:1/-1;border-right:none;border-top:1px solid var(--rule-2);padding:8px 12px}
+.track{height:7px;background:var(--rule-2);position:relative;overflow:hidden}
+.track i{position:absolute;inset:0 auto 0 0;background:var(--ink);width:0;transition:width .5s cubic-bezier(.2,.8,.2,1)}
+
+/* ---------- section head ---------- */
+.shead{
+  display:flex;align-items:baseline;gap:10px;margin:34px 0 10px;
+  border-bottom:1.5px solid var(--ink);padding-bottom:5px
+}
+.shead h2{font-family:var(--cond);font-weight:700;font-size:22px;letter-spacing:.01em;text-transform:uppercase}
+.shead span{font-family:var(--mono);font-size:10px;color:var(--ink-3);letter-spacing:.12em;margin-left:auto}
+
+/* ---------- level matrix (signature) ---------- */
+.matrix{border:1px solid var(--rule);border-collapse:collapse;width:100%;background:var(--paper-2)}
+.matrix th{
+  font-family:var(--mono);font-size:9px;letter-spacing:.12em;text-transform:uppercase;
+  color:var(--ink-3);text-align:left;padding:7px 12px;border-bottom:1px solid var(--rule);font-weight:500
+}
+.row{cursor:pointer;border-bottom:1px solid var(--rule-2)}
+.row:nth-child(even){background:var(--bar)}
+.row td{padding:11px 12px;vertical-align:middle}
+.row .code{font-family:var(--mono);font-weight:700;font-size:13px;width:44px;color:var(--ink-3)}
+.row .name{font-family:var(--cond);font-weight:600;font-size:17px;letter-spacing:.01em}
+.row .desc{font-size:12.5px;color:var(--ink-2);line-height:1.35}
+.row .verdict{text-align:right;white-space:nowrap;width:120px}
+.row:hover:not(.locked){background:#E4EDF7}
+.row:focus-visible{outline:2.5px solid var(--ink);outline-offset:-2px}
+.row.locked{cursor:not-allowed;opacity:.42}
+.row.done .name{color:var(--haber)}
+.tag{
+  font-family:var(--mono);font-size:9.5px;font-weight:700;letter-spacing:.1em;
+  text-transform:uppercase;padding:3px 7px;border:1px solid currentColor;display:inline-block
+}
+.tag.ok{color:var(--haber);background:var(--haber-bg)}
+.tag.open{color:var(--ink);background:transparent}
+.tag.lock{color:var(--ink-3);border-style:dashed}
+.tag.exam{color:var(--debe);background:var(--debe-bg)}
+
+/* ---------- panel ---------- */
+.panel{border:1px solid var(--rule);background:var(--paper-2);margin-top:22px}
+.panel-head{
+  background:var(--ink);color:var(--paper);padding:9px 14px;
+  display:flex;align-items:center;gap:10px;flex-wrap:wrap
+}
+.panel-head b{font-family:var(--cond);font-size:16px;letter-spacing:.04em;text-transform:uppercase}
+.panel-head .k{font-family:var(--mono);font-size:9.5px;letter-spacing:.14em;color:#93A8B8;margin-left:auto}
+.panel-body{padding:18px 16px}
+.panel-body h3{
+  font-family:var(--cond);font-size:17px;text-transform:uppercase;letter-spacing:.03em;
+  margin:20px 0 7px;padding-bottom:3px;border-bottom:1px solid var(--rule)
+}
+.panel-body h3:first-child{margin-top:0}
+.panel-body p{margin:8px 0;max-width:74ch}
+.panel-body ul{margin:8px 0 8px 18px;max-width:74ch}
+.panel-body li{margin:5px 0}
+.panel-body strong{font-weight:600}
+
+.callout{border-left:3px solid var(--ink);background:var(--bar);padding:11px 13px;margin:13px 0}
+.callout .lab{
+  font-family:var(--mono);font-size:9px;letter-spacing:.14em;text-transform:uppercase;
+  color:var(--ink-2);display:block;margin-bottom:3px
+}
+.callout.tip{border-color:var(--aten);background:var(--aten-bg)}
+.callout.tip .lab{color:var(--aten)}
+.callout.warn{border-color:var(--debe);background:var(--debe-bg)}
+.callout.warn .lab{color:var(--debe)}
+
+.vs{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:13px 0}
+@media(max-width:640px){.vs{grid-template-columns:1fr}}
+.vs>div{padding:10px 12px;border:1px solid var(--rule);font-size:13.5px}
+.vs .no{background:var(--debe-bg);border-color:#E0B7B3}
+.vs .si{background:var(--haber-bg);border-color:#AECFC0}
+.vs em{font-style:normal;font-family:var(--mono);font-size:9px;letter-spacing:.13em;text-transform:uppercase;display:block;margin-bottom:4px}
+.vs .no em{color:var(--debe)}
+.vs .si em{color:var(--haber)}
+
+table.data{border-collapse:collapse;width:100%;margin:12px 0;font-size:13px}
+table.data th{
+  background:var(--ink);color:var(--paper);text-align:left;padding:6px 9px;
+  font-family:var(--mono);font-size:9.5px;letter-spacing:.1em;text-transform:uppercase;font-weight:500
+}
+table.data td{padding:6px 9px;border-bottom:1px solid var(--rule-2);vertical-align:top}
+table.data tr:nth-child(even) td{background:var(--bar)}
+table.data td.f{font-family:var(--mono);font-size:12px;white-space:nowrap}
+
+/* ---------- quiz ---------- */
+.qmeta{
+  display:flex;justify-content:space-between;align-items:center;gap:10px;
+  font-family:var(--mono);font-size:10px;letter-spacing:.13em;text-transform:uppercase;
+  color:var(--ink-3);border-bottom:1px solid var(--rule);padding-bottom:7px;margin-bottom:13px
+}
+.qtext{font-size:16.5px;line-height:1.5;margin-bottom:6px;max-width:70ch}
+.qctx{
+  font-family:var(--mono);font-size:12.5px;background:var(--bar);border-left:3px solid var(--ink-3);
+  padding:8px 11px;margin:10px 0 14px;white-space:pre-line;line-height:1.5
+}
+.opts{display:flex;flex-direction:column;gap:7px;margin-top:12px}
+.opt{
+  text-align:left;font:inherit;font-size:14.5px;color:var(--ink);
+  background:var(--paper-2);border:1px solid var(--rule);padding:10px 12px;
+  cursor:pointer;display:flex;gap:10px;align-items:flex-start;line-height:1.45;
+  transition:background .12s,border-color .12s
+}
+.opt:hover:not(:disabled){background:#E4EDF7;border-color:var(--ink-3)}
+.opt:focus-visible{outline:2.5px solid var(--ink);outline-offset:1px}
+.opt:disabled{cursor:default}
+.opt .bul{
+  font-family:var(--mono);font-size:11px;font-weight:700;border:1px solid var(--rule);
+  width:21px;height:21px;flex:0 0 21px;display:grid;place-items:center;background:var(--paper)
+}
+.opt.right{background:var(--haber-bg);border-color:var(--haber);border-width:2px}
+.opt.right .bul{background:var(--haber);color:#fff;border-color:var(--haber)}
+.opt.wrong{background:var(--debe-bg);border-color:var(--debe);border-width:2px}
+.opt.wrong .bul{background:var(--debe);color:#fff;border-color:var(--debe)}
+.opt.muted{opacity:.5}
+
+.stamps{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.stamp-btn{
+  font-family:var(--cond);font-weight:700;font-size:13px;letter-spacing:.06em;text-transform:uppercase;
+  padding:11px 15px;border:2px solid var(--ink-3);background:var(--paper-2);color:var(--ink-2);
+  cursor:pointer;flex:1 1 auto;transition:all .12s
+}
+.stamp-btn:hover:not(:disabled){border-color:var(--ink);color:var(--ink)}
+.stamp-btn:focus-visible{outline:2.5px solid var(--ink);outline-offset:2px}
+.stamp-btn[data-v="F"].on{border-color:var(--haber);background:var(--haber-bg);color:var(--haber)}
+.stamp-btn[data-v="R"].on{border-color:var(--aten);background:var(--aten-bg);color:var(--aten)}
+.stamp-btn[data-v="D"].on{border-color:var(--debe);background:var(--debe-bg);color:var(--debe)}
+
+.stamp{
+  position:fixed;top:50%;left:50%;z-index:60;pointer-events:none;
+  font-family:var(--cond);font-weight:700;font-size:clamp(26px,7vw,46px);letter-spacing:.05em;
+  text-transform:uppercase;padding:10px 22px;border:5px double currentColor;
+  transform:translate(-50%,-50%) rotate(-13deg) scale(3);opacity:0
+}
+.stamp.go{animation:thud .62s cubic-bezier(.2,1.4,.35,1) forwards}
+@keyframes thud{
+  0%{transform:translate(-50%,-50%) rotate(-13deg) scale(3);opacity:0}
+  32%{transform:translate(-50%,-50%) rotate(-13deg) scale(1);opacity:.95}
+  72%{transform:translate(-50%,-50%) rotate(-13deg) scale(1);opacity:.95}
+  100%{transform:translate(-50%,-50%) rotate(-13deg) scale(1.05);opacity:0}
+}
+
+.ord{display:flex;flex-direction:column;gap:6px;margin-top:12px}
+.slots{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:9px;min-height:38px}
+.slot{
+  font-family:var(--mono);font-size:12px;border:1px dashed var(--rule);
+  padding:7px 10px;min-width:70px;background:var(--paper);color:var(--ink-3)
+}
+.slot.full{border-style:solid;border-color:var(--ink);color:var(--ink);background:var(--bar);font-weight:600}
+
+.inrow{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;align-items:center}
+.inrow input{
+  font-family:var(--mono);font-size:19px;font-weight:600;padding:9px 12px;width:150px;
+  border:2px solid var(--ink);background:var(--paper-2);color:var(--ink);text-align:right
+}
+.inrow input:focus{outline:2.5px solid var(--aten);outline-offset:1px}
+.inrow .unit{font-family:var(--mono);font-size:13px;color:var(--ink-2)}
+
+.fb{border-left:4px solid;padding:11px 13px;margin-top:14px;font-size:14px;line-height:1.5}
+.fb.ok{border-color:var(--haber);background:var(--haber-bg)}
+.fb.no{border-color:var(--debe);background:var(--debe-bg)}
+.fb b{font-family:var(--cond);text-transform:uppercase;letter-spacing:.05em;font-size:14px;display:block;margin-bottom:3px}
+.fb .why{margin-top:6px;padding-top:6px;border-top:1px solid rgba(0,0,0,.11)}
+
+.acts{display:flex;gap:8px;margin-top:16px;flex-wrap:wrap}
+.btn{
+  font-family:var(--cond);font-weight:700;font-size:14px;letter-spacing:.06em;text-transform:uppercase;
+  padding:11px 20px;border:2px solid var(--ink);background:var(--ink);color:var(--paper);cursor:pointer
+}
+.btn:hover{background:#233648}
+.btn:focus-visible{outline:2.5px solid var(--aten);outline-offset:2px}
+.btn.ghost{background:transparent;color:var(--ink)}
+.btn.ghost:hover{background:var(--bar)}
+.btn:disabled{opacity:.35;cursor:not-allowed}
+
+/* ---------- report ---------- */
+.report{border:2.5px solid var(--ink);background:var(--paper-2);margin-top:22px;position:relative;overflow:hidden}
+.report-head{padding:16px;border-bottom:1.5px solid var(--ink);text-align:center}
+.report-head .t{font-family:var(--cond);font-weight:700;font-size:clamp(20px,4.5vw,28px);text-transform:uppercase;letter-spacing:.03em}
+.report-head .s{font-family:var(--mono);font-size:10px;letter-spacing:.13em;color:var(--ink-3);text-transform:uppercase;margin-top:3px}
+.score{
+  font-family:var(--mono);font-size:clamp(52px,15vw,88px);font-weight:700;line-height:1;
+  font-variant-numeric:tabular-nums;text-align:center;padding:18px 0 4px
+}
+.verdict-big{
+  font-family:var(--cond);font-weight:700;font-size:clamp(18px,4vw,26px);text-transform:uppercase;
+  letter-spacing:.08em;text-align:center;padding-bottom:16px
+}
+.brk{width:100%;border-collapse:collapse;font-size:13px}
+.brk td{padding:7px 12px;border-top:1px solid var(--rule-2)}
+.brk tr:nth-child(even){background:var(--bar)}
+.brk td:last-child{text-align:right;font-family:var(--mono);font-weight:600;white-space:nowrap}
+
+.hide{display:none!important}
+footer{
+  margin-top:44px;padding-top:12px;border-top:1px solid var(--rule);
+  font-family:var(--mono);font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-3);
+  display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px
+}
+@media(prefers-reduced-motion:reduce){
+  *{animation-duration:.001ms!important;transition-duration:.001ms!important}
+  .stamp.go{animation:none;opacity:0}
+}
+@media(max-width:560px){
+  body{font-size:14.5px}
+  .row .desc{display:none}
+  .row .verdict{width:auto}
+  .hud dd{font-size:17px}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="mast">
+  <div class="eyebrow">
+    <span>Análisis Financiero · Unidad IV · UNSA</span>
+    <span>Entrenamiento previo al examen</span>
+  </div>
+  <h1>La Matriz</h1>
+  <p class="sub">Aprende a diagnosticar una empresa a partir de sus ratios. Cinco niveles, después el examen. Empieza sin saber nada; sales sabiendo redactar un diagnóstico que aprueba.</p>
+</header>
+
+<dl class="hud">
+  <div><dt>Puntos</dt><dd id="hXp">0</dd></div>
+  <div><dt>Racha</dt><dd id="hStreak">0</dd></div>
+  <div><dt>Mejor racha</dt><dd id="hBest">0</dd></div>
+  <div><dt>Niveles</dt><dd id="hLv">0/5</dd></div>
+  <div class="bar-wrap"><div class="track"><i id="hBar"></i></div></div>
+</dl>
+
+<!-- ============ BOARD ============ -->
+<section id="board">
+  <div class="shead">
+    <h2>Tablero</h2>
+    <span>Acierta 4 de 6 para abrir el siguiente</span>
+  </div>
+  <table class="matrix">
+    <thead><tr>
+      <th style="width:44px">N.º</th><th>Dimensión</th><th style="width:120px">Estado</th>
+    </tr></thead>
+    <tbody id="rows"></tbody>
+  </table>
+  <div class="callout tip" style="margin-top:14px">
+    <span class="lab">Cómo se juega</span>
+    Cada nivel te enseña primero y luego te pregunta. Si fallas, te explico por qué — eso vale más que acertar. Los puntos suben con la racha: responder bien seguido multiplica.
+  </div>
+</section>
+
+<!-- ============ LESSON ============ -->
+<section id="lesson" class="hide">
+  <div class="panel">
+    <div class="panel-head"><b id="lTitle"></b><span class="k" id="lKick"></span></div>
+    <div class="panel-body" id="lBody"></div>
+  </div>
+  <div class="acts">
+    <button class="btn" id="lGo">Practicar →</button>
+    <button class="btn ghost" id="lBack">Volver al tablero</button>
+  </div>
+</section>
+
+<!-- ============ QUIZ ============ -->
+<section id="quiz" class="hide">
+  <div class="panel">
+    <div class="panel-head"><b id="qTitle"></b><span class="k" id="qKick"></span></div>
+    <div class="panel-body">
+      <div class="qmeta"><span id="qCount"></span><span id="qType"></span></div>
+      <div id="qHost"></div>
+      <div id="qFb"></div>
+    </div>
+  </div>
+  <div class="acts">
+    <button class="btn" id="qNext" disabled>Comprobar</button>
+    <button class="btn ghost" id="qQuit">Salir</button>
+  </div>
+</section>
+
+<!-- ============ REPORT ============ -->
+<section id="report" class="hide"></section>
+
+<footer>
+  <span>Basado en el PPT de la Unidad IV y la matriz del grupo</span>
+  <span id="fReset" style="cursor:pointer;text-decoration:underline">Reiniciar todo</span>
+</footer>
+</div>
+
+<div class="stamp" id="stamp"></div>
+
+<script>
+"use strict";
+
+/* ============================================================
+   CONTENIDO
+   ============================================================ */
+
+const LEVELS = [
+{
+  id:"m", code:"01", name:"El método", pass:.66,
+  desc:"Los 4 pasos que califican. Sin esto, el resto no sirve.",
+  kick:"El ratio es la evidencia, no la conclusión",
+  lesson:`
+<h3>La idea que lo cambia todo</h3>
+<p>Un diagnóstico financiero <strong>no es un cálculo</strong>. Es un argumento. El ratio es la <em>evidencia</em>; el diagnóstico es la <em>conclusión</em>. Calcular 1.43 es el trabajo de una calculadora. Decir qué significa 1.43 para esta empresa concreta es el tuyo.</p>
+<p>Por eso el profesor no evalúa si el número está bien. Evalúa si <strong>razonaste</strong>. Y para eso exige una estructura de cuatro pasos, que el PPT repite en tres diapositivas distintas (7, 12 y 19). No es opcional.</p>
+
+<h3>Los 4 pasos</h3>
+<table class="data">
+<thead><tr><th style="width:118px">Paso</th><th>Qué responde</th><th style="width:31%">Error típico</th></tr></thead>
+<tbody>
+<tr><td><strong>Hallazgo</strong></td><td>¿Qué muestra el dato?</td><td>Copiar la cifra y parar ahí</td></tr>
+<tr><td><strong>Interpretación</strong></td><td>¿Qué <strong>significa</strong> financieramente?</td><td>Repetir el porcentaje en palabras</td></tr>
+<tr><td><strong>Diagnóstico</strong></td><td>¿Qué <strong>consecuencia</strong> tiene? ¿Fortaleza o debilidad?</td><td>Omitirlo por completo</td></tr>
+<tr><td><strong>Recomendación</strong></td><td>¿Qué <strong>decisión</strong> tomar?</td><td>Recomendar sin sustento</td></tr>
+</tbody></table>
+
+<h3>La regla de oro</h3>
+<div class="vs">
+<div class="no"><em>Así no</em>“La liquidez es 1.80.”</div>
+<div class="si"><em>Así sí</em>“La empresa presenta una liquidez suficiente para atender sus obligaciones de corto plazo.”</div>
+</div>
+<p>Fíjate en la diferencia real: la primera frase <strong>no dice nada que el número no dijera solo</strong>. La segunda traduce el número a una afirmación sobre la empresa.</p>
+
+<div class="callout tip">
+<span class="lab">Tip que vale puntos</span>
+<strong>La prueba del borrado.</strong> Tapa la cifra de tu respuesta con el dedo. Si la frase sigue teniendo sentido y sigue diciendo algo, escribiste una interpretación. Si se queda coja o vacía, solo repetiste el número.
+</div>
+
+<h3>Los 4 errores que el PPT penaliza (diapositiva 11)</h3>
+<ul>
+<li>Copiar cifras</li>
+<li>Describir tablas</li>
+<li>Repetir porcentajes</li>
+<li>Recomendar sin sustento</li>
+</ul>
+
+<h3>Qué es una recomendación válida (diapositiva 16)</h3>
+<p>Debe ser <strong>específica · viable · relacionada con el problema · orientada a la decisión</strong>. Las cuatro cosas a la vez.</p>
+<div class="vs">
+<div class="no"><em>0 puntos</em>“Mejorar la situación financiera de la empresa.”</div>
+<div class="si"><em>Respuesta completa</em>“Fijar un piso mínimo de razón corriente de 1.0x y monitorearlo trimestralmente antes de autorizar nuevas recompras.”</div>
+</div>
+
+<div class="callout">
+<span class="lab">Plantilla — memorízala</span>
+La empresa presenta <strong>[ratio]</strong> de <strong>[valor]</strong>, lo que indica que <strong>[significado, NO la cifra otra vez]</strong>. Esta situación <strong>[consecuencia concreta]</strong>, por lo que constituye una <strong>[fortaleza / debilidad]</strong>. Se recomienda <strong>[acción específica ligada al problema]</strong>.
+</div>`,
+  qs:[
+  {t:"order", q:"Ordena los cuatro pasos del diagnóstico. Toca en el orden correcto.",
+   items:["Recomendación","Hallazgo","Diagnóstico","Interpretación"],
+   sol:["Hallazgo","Interpretación","Diagnóstico","Recomendación"],
+   why:"Primero observas (Hallazgo), luego traduces (Interpretación), luego concluyes y clasificas (Diagnóstico) y solo al final decides (Recomendación). Recomendar antes de interpretar es exactamente el error de “recomendar sin sustento”."},
+
+  {t:"mc", q:"“La razón corriente pasó de 1.37 a 1.43.” ¿Qué paso del método es esta frase?",
+   opts:["Hallazgo","Interpretación","Diagnóstico","Recomendación"], sol:0,
+   why:"Es un Hallazgo: describe lo que muestra el dato. Todavía no dice qué significa ni qué consecuencia tiene. Si tu respuesta termina aquí, entregaste un cuarto del trabajo."},
+
+  {t:"mc", q:"Lee esta respuesta de un compañero. ¿Qué paso le falta?",
+   ctx:"“El endeudamiento del activo es 86.34%. Esto indica que la mayor parte del activo se financia con recursos de terceros. Se recomienda vigilar el nivel de deuda.”",
+   opts:["Le falta el Hallazgo","Le falta la Interpretación","Le falta el Diagnóstico","No le falta nada"], sol:2,
+   why:"Tiene Hallazgo (86.34%), Interpretación (se financia con terceros) y Recomendación (vigilar). Pero nunca dice qué CONSECUENCIA tiene ni lo clasifica como fortaleza o debilidad. Ese es el paso que más se olvida y el que más pesa."},
+
+  {t:"better", q:"Ambas son sobre el mismo ratio. ¿Cuál es interpretación de verdad?",
+   a:"La prueba ácida es 0.61, es decir, sin contar inventarios la empresa tiene 0.61 soles por cada sol de deuda corriente.",
+   b:"Sin considerar inventarios, la empresa solo alcanza a cubrir parte de sus obligaciones inmediatas, por lo que su capacidad de pago depende de que logre vender su stock.",
+   sol:"b",
+   why:"La opción A parece interpretación pero es la misma cifra dicha en palabras: “0.61 soles por cada sol” ES 0.61. Pasa la prueba del borrado y se queda vacía. La B agrega algo que el número no decía: de qué depende la capacidad de pago."},
+
+  {t:"mc", q:"¿Cuál de estas recomendaciones cumple los cuatro requisitos del PPT?",
+   opts:[
+    "Optimizar la gestión financiera para lograr mejores resultados.",
+    "Reducir el periodo promedio de cobro a menos de 45 días mediante descuentos por pronto pago, y revisar el avance en el comité comercial mensual.",
+    "La empresa debe tener cuidado con su liquidez porque podría empeorar.",
+    "Contratar más personal en el área de finanzas."],
+   sol:1,
+   why:"La B es específica (menos de 45 días), viable (descuento por pronto pago es una palanca real), relacionada con el problema (cobranza) y orientada a la decisión (quién revisa y cuándo). La A y la C son humo. La D no está ligada a ningún hallazgo — es “recomendar sin sustento”."},
+
+  {t:"mc", q:"El profesor pide diagnosticar la liquidez. ¿Por dónde empiezas?",
+   opts:[
+    "Calculo todos los ratios de liquidez y los pongo en una tabla ordenada.",
+    "Escribo directamente la recomendación, que es lo que más puntos vale.",
+    "Miro el ratio, su variación entre años, y me pregunto qué significa eso para el negocio de ESTA empresa.",
+    "Comparo con el rango de referencia y si está fuera, es debilidad."],
+   sol:2,
+   why:"Poner tablas es “describir tablas” (error penalizado). Ir directo a la recomendación es recomendar sin sustento. Y comparar mecánicamente contra el rango es la trampa del Nivel 04. Lo correcto: dato → variación → significado para este negocio."}
+  ]
+},
+
+{
+  id:"f", code:"02", name:"Las fórmulas", pass:.66,
+  desc:"Lo mínimo que debes calcular sin dudar, y el truco para auto-verificarte.",
+  kick:"Pocas fórmulas, una identidad que te salva",
+  lesson:`
+<h3>Liquidez — ¿puedo pagar lo de este año?</h3>
+<table class="data">
+<thead><tr><th style="width:38%">Ratio</th><th style="width:30%">Fórmula</th><th>Lectura</th></tr></thead>
+<tbody>
+<tr><td>Capital de trabajo</td><td class="f">AC − PC</td><td>El colchón, en soles</td></tr>
+<tr><td>Razón corriente</td><td class="f">AC / PC</td><td>Soles de activo corriente por cada sol de deuda corriente</td></tr>
+<tr><td>Prueba ácida</td><td class="f">(AC − Inventario) / PC</td><td>Lo mismo, pero sin depender de vender el stock</td></tr>
+<tr><td>Prueba defensiva</td><td class="f">Efectivo / PC</td><td>Lo que puedes pagar hoy, en efectivo</td></tr>
+</tbody></table>
+<p>Van de menos a más exigente: la razón corriente te deja contar el inventario, la ácida te lo quita, la defensiva te deja solo con la caja. <strong>Si las tres son parecidas, el inventario no importa en ese negocio. Si caen mucho entre una y otra, el inventario lo es todo.</strong></p>
+
+<h3>Endeudamiento — ¿de quién es la empresa?</h3>
+<table class="data">
+<thead><tr><th style="width:38%">Ratio</th><th style="width:30%">Fórmula</th><th>Referencia</th></tr></thead>
+<tbody>
+<tr><td>Endeudamiento del activo</td><td class="f">Pasivo / Activo</td><td>40% – 60%</td></tr>
+<tr><td>Deuda / Patrimonio</td><td class="f">Pasivo / Patrimonio</td><td>—</td></tr>
+<tr><td>Apalancamiento (multiplicador)</td><td class="f">Activo / Patrimonio</td><td>—</td></tr>
+<tr><td>Cobertura de intereses</td><td class="f">Utilidad operativa / Gastos financieros</td><td>&gt; 1</td></tr>
+</tbody></table>
+
+<div class="callout tip">
+<span class="lab">Tip — la identidad que te auto-corrige</span>
+<p style="margin:4px 0"><strong>Apalancamiento = 1 ÷ (Patrimonio/Activo) &nbsp;y&nbsp; Apalancamiento = (Deuda/Patrimonio) + 1</strong></p>
+<p style="margin:4px 0">Si el endeudamiento es 72%, el patrimonio es 28%, y el apalancamiento es 1/0.28 = <strong>3.57x</strong>. Las tres cifras son <em>la misma información</em>. Si tus números no cuadran entre sí, te equivocaste — y lo descubres tú antes que el profesor.</p>
+</div>
+
+<h3>Gestión — ¿qué tan rápido gira el negocio?</h3>
+<table class="data">
+<thead><tr><th style="width:38%">Ratio</th><th>Fórmula</th></tr></thead>
+<tbody>
+<tr><td>Rotación de activos</td><td class="f">Ventas / Activo total</td></tr>
+<tr><td>Rotación de inventarios</td><td class="f">Costo de ventas / Inventario</td></tr>
+<tr><td>Días de inventario (DIO)</td><td class="f">365 / Rotación de inventarios</td></tr>
+<tr><td>Periodo promedio de cobro (PMC)</td><td class="f">(CxC / Ventas) × 365</td></tr>
+<tr><td>Periodo promedio de pago (PMP)</td><td class="f">(CxP / Compras) × 365</td></tr>
+<tr><td><strong>Ciclo de conversión de efectivo</strong></td><td class="f"><strong>DIO + PMC − PMP</strong></td></tr>
+</tbody></table>
+<p>El <strong>ciclo de conversión de efectivo</strong> es el más potente y casi nadie lo usa: cuántos días pasan desde que pagas hasta que cobras. <strong>Si sale negativo, cobras antes de pagar: operas con dinero ajeno.</strong> Guárdalo, porque es la llave del caso Alicorp.</p>
+
+<h3>Rentabilidad — ¿gana o no gana?</h3>
+<table class="data">
+<thead><tr><th style="width:38%">Ratio</th><th>Fórmula</th></tr></thead>
+<tbody>
+<tr><td>Margen bruto</td><td class="f">Utilidad bruta / Ventas</td></tr>
+<tr><td>Margen operativo</td><td class="f">Utilidad operativa / Ventas</td></tr>
+<tr><td>Margen neto</td><td class="f">Utilidad neta / Ventas</td></tr>
+<tr><td>ROA</td><td class="f">Utilidad neta / Activo total</td></tr>
+<tr><td>ROE</td><td class="f">Utilidad neta / Patrimonio</td></tr>
+</tbody></table>
+<div class="callout">
+<span class="lab">Relación clave</span>
+<strong>ROA = Margen neto × Rotación de activos</strong> &nbsp;·&nbsp; <strong>ROE = ROA × Apalancamiento</strong>. De ahí sale DuPont, en el Nivel 05.
+</div>`,
+  qs:[
+  {t:"mc", q:"¿Cuál es la fórmula de la prueba ácida?",
+   opts:["Activo corriente / Pasivo corriente","(Activo corriente − Inventario) / Pasivo corriente","Efectivo / Pasivo corriente","Activo corriente − Pasivo corriente"], sol:1,
+   why:"La ácida quita el inventario porque es el activo corriente más lento de convertir en efectivo. La opción A es la razón corriente, la C la prueba defensiva y la D el capital de trabajo."},
+
+  {t:"num", q:"El endeudamiento del activo de Alicorp es 85.07%. ¿Cuál es su apalancamiento (Activo/Patrimonio)?",
+   ctx:"Pista: si el pasivo es el 85.07% del activo, ¿qué porcentaje es el patrimonio?\nApalancamiento = 1 ÷ (Patrimonio/Activo)",
+   sol:6.70, tol:.08, unit:"x",
+   why:"Patrimonio = 100 − 85.07 = 14.93% del activo. Apalancamiento = 1 / 0.1493 = 6.70x. Verificación: la matriz reporta Deuda/Patrimonio = 5.70, y 5.70 + 1 = 6.70. Cuadra."},
+
+  {t:"num", q:"Alicorp rota su inventario 7.23 veces al año. ¿Cuántos días de inventario son?",
+   sol:50.5, tol:1.2, unit:"días",
+   why:"365 / 7.23 = 50.5 días. Es el tiempo medio que un producto pasa en almacén antes de venderse."},
+
+  {t:"num", q:"Alicorp: 50.5 días de inventario, cobra en 27.27 días, paga a proveedores en 263.10 días. ¿Ciclo de conversión de efectivo?",
+   ctx:"CCE = DIO + PMC − PMP\n(Puede salir negativo. No es un error.)",
+   sol:-185.3, tol:2.5, unit:"días",
+   why:"50.5 + 27.27 − 263.10 = −185.3 días. Negativo y enorme: Alicorp cobra a sus clientes 185 días ANTES de pagar a sus proveedores. Está operando con el dinero de terceros. Recuerda esta cifra — reaparece en el Nivel 04."},
+
+  {t:"mc", q:"En una empresa la razón corriente es 1.43 y la prueba ácida 0.61. ¿Qué te dice esa diferencia?",
+   opts:[
+    "Que la empresa tiene poco efectivo en caja.",
+    "Que el inventario sostiene casi toda la liquidez de corto plazo.",
+    "Que la empresa está a punto de quebrar.",
+    "Que hay un error de cálculo, la ácida no puede ser tan baja."],
+   sol:1,
+   why:"Toda la caída de 1.43 a 0.61 es inventario. O sea: si le quitas el stock, la cobertura se desploma. Eso NO es automáticamente malo — depende de qué tan rápido rote ese inventario. Es Saga Falabella, y en el Nivel 04 verás por qué ahí no es alarma."},
+
+  {t:"num", q:"Una empresa tiene margen neto 6.97% y rotación de activos 0.73x. ¿Cuál es su ROA?",
+   ctx:"ROA = Margen neto × Rotación de activos",
+   sol:5.09, tol:.35, unit:"%",
+   why:"6.97% × 0.73 = 5.09% ≈ 5.06% que reporta la matriz de Alicorp. Esta descomposición dice algo: la rentabilidad sobre activos nace de dos palancas — cuánto ganas por venta (margen) y cuántas veces vendes tu activo (rotación)."}
+  ]
+},
+
+{
+  id:"i", code:"03", name:"Leer el número", pass:.66,
+  desc:"Convertir una cifra en una afirmación sobre la empresa. Aquí se ganan los puntos.",
+  kick:"La tendencia dice más que el nivel",
+  lesson:`
+<h3>El error nº1 de toda la clase</h3>
+<p>Casi todos escriben esto: <em>“La razón corriente es 1.07, lo que significa que hay 1.07 soles de activo corriente por cada sol de pasivo corriente.”</em></p>
+<p>Suena técnico. Suena a que sabes. Pero <strong>no dijiste nada</strong>: esa frase es la definición del ratio, no su interpretación. Es exactamente lo que el PPT llama “repetir porcentajes”.</p>
+<div class="callout tip">
+<span class="lab">La prueba del borrado</span>
+Tapa la cifra con el dedo y relee tu frase. <em>“La razón corriente es ▓▓, lo que significa que hay ▓▓ soles por cada sol de pasivo.”</em> → se quedó vacía. Suspende.<br>
+<em>“La empresa mantiene solvencia de corto plazo, pero su margen de maniobra se estrecha de forma sostenida.”</em> → sigue diciendo algo. Aprueba.
+</div>
+
+<h3>Tres palancas para interpretar de verdad</h3>
+<p><strong>1. La tendencia, no el nivel.</strong> Un 1.07 aislado no dice casi nada. Un 1.54 → 1.36 → 1.07 dice muchísimo: hay una dirección, y es sostenida. Siempre que tengas dos años o más, la variación es la noticia.</p>
+<p><strong>2. El componente.</strong> ¿De dónde viene el cambio? Si la razón corriente cae, ¿es porque bajó el activo corriente o porque subió el pasivo corriente? No es lo mismo. Uno es que te quedas sin recursos; el otro es que te llenas de obligaciones.</p>
+<p><strong>3. La consecuencia.</strong> ¿Y entonces qué? ¿Qué le pasa a la empresa por esto? Si no puedes terminar la frase “...por lo tanto la empresa...”, no interpretaste.</p>
+
+<h3>Compara</h3>
+<div class="vs">
+<div class="no"><em>Repetir el número</em>“El ratio de eficiencia subió de 49.65% a 52.21%, un aumento de 2.56 puntos porcentuales.”</div>
+<div class="si"><em>Interpretar</em>“La estructura de costos avanza más rápido que la capacidad de generar ingresos: cada sol de ingreso financia hoy más gasto operativo que el año anterior.”</div>
+</div>
+<div class="vs">
+<div class="no"><em>Repetir el número</em>“El capital de trabajo cayó 75.6% entre 2020 y 2021.”</div>
+<div class="si"><em>Interpretar</em>“La empresa sigue siendo solvente en el corto plazo, pero con mucho menor margen de maniobra: el colchón que la protegía de un imprevisto se ha reducido a una fracción del que tenía.”</div>
+</div>
+
+<div class="callout warn">
+<span class="lab">Ojo con esta trampa</span>
+Un ratio con signo negativo o fuera de rango <strong>tienta a la alarma automática</strong>. Resiste. La pregunta no es “¿está mal el número?” sino “¿qué le pasa a esta empresa por esto?”. A veces la respuesta es “nada, así funciona su negocio”. Ese es el Nivel 04.
+</div>`,
+  qs:[
+  {t:"better", q:"Credicorp: el ratio créditos/depósitos cae de 92.55% a 85.11%. ¿Cuál interpreta?",
+   a:"El ratio de créditos sobre depósitos disminuyó 7.44 puntos porcentuales, pasando de 92.55% en 2023 a 85.11% en 2024.",
+   b:"El banco captó depósitos más rápido de lo que logró colocarlos en créditos: tiene más holgura de fondeo, pero también recursos baratos que todavía no está rentabilizando.",
+   sol:"b",
+   why:"La A es el hallazgo dicho dos veces (el dato y la resta). La B explica el mecanismo — qué creció más rápido que qué — y nombra las dos caras: holgura (bueno) y rendimiento perdido (malo). Eso es interpretar."},
+
+  {t:"better", q:"Apple: la razón de efectivo cae de 0.95x a 0.50x en tres años. ¿Cuál interpreta?",
+   a:"Apple reasignó caja hacia inversiones de largo plazo y hacia la recompra masiva de acciones, por lo que su capacidad de respuesta inmediata ante un imprevisto se redujo a la mitad.",
+   b:"La razón de efectivo bajó 0.45 puntos, lo que representa una caída del 47% respecto al valor inicial de 0.95x.",
+   sol:"a",
+   why:"La B calcula más, pero no interpreta nada: es aritmética sobre el hallazgo. La A responde POR QUÉ cayó (decisión de asignación de capital) y QUÉ CONSECUENCIA tiene (menos capacidad de respuesta). Interpretar es responder por qué y entonces qué."},
+
+  {t:"mc", q:"Cervecería San Juan: margen bruto 61.03%, margen operativo 2.22%, margen neto 38.51%. ¿Qué es lo primero que debes decir?",
+   opts:[
+    "Que la empresa es muy rentable, porque su margen neto es 38.51%.",
+    "Que el margen bruto de 61% demuestra un excelente control de costos de producción.",
+    "Que la utilidad final no proviene del negocio cervecero: la operación deja apenas 2.22% y el 38.51% se explica por ingresos de subsidiarias y asociadas.",
+    "Que hay un error, porque el margen neto no puede superar al operativo."],
+   sol:2,
+   why:"Ese salto de 2.22% a 38.51% es la noticia entera del caso. Que el neto supere al operativo NO es error: significa que hay ingresos que no vienen de la operación. Aquí, de subsidiarias y negocios conjuntos. Decir “es muy rentable” sin ver eso es leer el número sin entenderlo."},
+
+  {t:"mc", q:"Saga Falabella: el margen neto sube de 4.0% a 6.0%. La matriz lo marca “Atención” en vez de celebrarlo. ¿Por qué?",
+   ctx:"Dato adicional de las notas: diferencia de cambio S/ 39,945 · operación conjunta S/ 40,167",
+   opts:[
+    "Porque 6.0% sigue siendo un margen bajo para el retail.",
+    "Porque parte de la mejora viene de diferencia de cambio, que es volátil y no recurrente: no es una mejora estructural del negocio.",
+    "Porque el margen operativo creció menos que el neto.",
+    "Porque un salto de 2 puntos en un año es sospechoso de error contable."],
+   sol:1,
+   why:"La pregunta correcta ante una buena noticia es: ¿esto se va a repetir el año que viene? La diferencia de cambio depende del tipo de cambio, no de la gestión. Si proyectas con ese 6.0% asumes que el dólar se moverá igual — y eso no es análisis, es suerte."},
+
+  {t:"better", q:"Credicorp: el costo de fondeo baja de 2.85% a 2.60%. ¿Cuál interpreta?",
+   a:"El costo de fondeo se redujo en 0.25 puntos porcentuales, ubicándose en 2.60% al cierre de 2024.",
+   b:"Pese a captar más depósitos y emitir más bonos, el costo financiero total desciende: la recomposición del fondeo — menos deuda mayorista cara, más depósitos y bonos — abarató los recursos del banco.",
+   sol:"b",
+   why:"La A es la resta. La B explica la paradoja aparente (creció el fondeo pero bajó su costo) y la resuelve con el mecanismo: cambió la MEZCLA, no el volumen. Detectar y resolver una paradoja aparente es el tipo de interpretación que califica alto."},
+
+  {t:"mc", q:"Tienes un solo año de datos y un ratio de 1.20. ¿Cuál es la limitación más seria de tu diagnóstico?",
+   opts:[
+    "Que 1.20 es un valor demasiado bajo para concluir algo.",
+    "Que no puedes ver la tendencia, que suele ser más informativa que el nivel.",
+    "Que necesitas el promedio del sector para poder opinar.",
+    "Que un solo ratio nunca es suficiente."],
+   sol:1,
+   why:"Todas las opciones tienen algo de verdad, pero la tendencia es la limitación más seria: 1.20 viniendo de 0.80 es una empresa recuperándose; 1.20 viniendo de 2.00 es una empresa deteriorándose. El mismo número, diagnósticos opuestos."}
+  ]
+},
+
+{
+  id:"x", code:"04", name:"El matiz", pass:.66,
+  desc:"Un ratio fuera de rango NO es automáticamente una debilidad. Aquí se separa el 20 del 13.",
+  kick:"Depende del modelo de negocio",
+  lesson:`
+<h3>La trampa</h3>
+<p>Aprendiste que el endeudamiento debe estar entre 40% y 60%. Entonces ves 86% y escribes: <em>“Endeudamiento excesivo, alto riesgo de insolvencia, se recomienda reducir deuda.”</em></p>
+<p><strong>Y acabas de suspender.</strong> Porque ese 86% es Credicorp, un banco. Su pasivo son <strong>los depósitos del público</strong>. Un banco sin depósitos no es un banco prudente: es un banco que no existe. Pedirle que “reduzca su pasivo” es pedirle que cierre.</p>
+
+<div class="callout">
+<span class="lab">La regla</span>
+El rango de referencia es un <strong>punto de partida para preguntar</strong>, no un veredicto. Ante un ratio fuera de rango, la pregunta no es “¿está mal?” sino <strong>“¿qué hay dentro de este número, y tiene sentido en este negocio?”</strong>
+</div>
+
+<h3>Ratios “malos” que NO son debilidad</h3>
+<table class="data">
+<thead><tr><th style="width:29%">Ratio</th><th style="width:20%">Empresa</th><th>Por qué no</th></tr></thead>
+<tbody>
+<tr><td>Prueba ácida 0.61</td><td>Saga Falabella</td><td>Cobra en <strong>2.3 días</strong> — Banco Falabella liquida la tarjeta CMR casi al instante. No hay riesgo de iliquidez.</td></tr>
+<tr><td>Endeudamiento 86%</td><td>Credicorp</td><td>El pasivo son <strong>depósitos</strong>, no deuda onerosa. Es la materia prima del negocio.</td></tr>
+<tr><td>Capital de trabajo −94 000 M</td><td>Credicorp</td><td>En banca es <strong>estructural</strong>: se transforman depósitos de corto plazo en créditos de largo plazo. Importa la tendencia, no el nivel.</td></tr>
+<tr><td>Endeudamiento 82%</td><td>Apple</td><td>Apalancamiento <strong>deliberado</strong> para financiar recompras, con perfil crediticio excelente. Riesgo de insolvencia bajo.</td></tr>
+<tr><td>Razón corriente 0.32</td><td>Alicorp</td><td>El capital de trabajo negativo <strong>es</strong> el financiamiento de proveedores (paga a 263 días). Ciclo de efectivo −185 días: opera con dinero ajeno.</td></tr>
+</tbody></table>
+
+<h3>Y al revés: ratios “buenos” que sí preocupan</h3>
+<table class="data">
+<thead><tr><th style="width:29%">Ratio</th><th style="width:20%">Empresa</th><th>Por qué sí</th></tr></thead>
+<tbody>
+<tr><td>Razón corriente 2.33</td><td>Samsung</td><td>Exceso de liquidez ociosa: costo de oportunidad, castiga el ROA.</td></tr>
+<tr><td>Endeudamiento 23%</td><td>Samsung</td><td>Pierde el escudo fiscal y encarece el WACC.</td></tr>
+<tr><td>ROE 150.1%</td><td>Apple</td><td>Un tercio es puro apalancamiento por recompras. No sostenible.</td></tr>
+<tr><td>ROE 86.16%</td><td>Cervecería San Juan</td><td>No viene del negocio cervecero: el margen operativo es 2.22%.</td></tr>
+<tr><td>ROE 33.89%</td><td>Alicorp</td><td>Dos tercios del salto vienen del apalancamiento, no de la operación.</td></tr>
+</tbody></table>
+
+<div class="callout tip">
+<span class="lab">Frase para el examen — memorízala</span>
+“El indicador se ubica fuera del rango de referencia (40%–60%), pero en este modelo de negocio no refleja riesgo de insolvencia sino <strong>[naturaleza del pasivo / política deliberada]</strong>. La conclusión relevante no es el nivel, sino la tendencia y la calidad del componente.”
+</div>
+
+<h3>Un tercer veredicto que casi nadie usa</h3>
+<p>Además de <strong>Fortaleza</strong> y <strong>Debilidad</strong>, existe <strong>Fortaleza con riesgo</strong>: cuando el desempeño es real pero descansa en algo que puede revertirse (apalancamiento, tipo de cambio, un ingreso no recurrente). Usarlo bien demuestra que no estás clasificando en automático.</p>`,
+  qs:[
+  {t:"classify", q:"Credicorp: endeudamiento del activo 86.34%, muy por encima del rango 40%–60%. El pasivo son mayoritariamente depósitos del público. Solvencia patrimonial 13.66%, con Ratio de Capital Global sectorial de 17.3%.",
+   sol:"F",
+   why:"FORTALEZA. Los depósitos son la fuente de fondeo natural y más barata de un banco — no son deuda onerosa. Aplicar el rango 40%–60% a una entidad bancaria es un error de categoría. Además el capital regulatorio respalda la posición."},
+
+  {t:"classify", q:"Samsung: razón corriente 2.33x y prueba ácida 1.83x, muy cómodas. La caja y los valores negociables se acumulan por una política de tesorería ultraconservadora ante la volatilidad del sector tecnológico.",
+   sol:"D",
+   why:"DEBILIDAD. Parece la mejor liquidez del PDF, y por eso es la trampa. El dinero inmovilizado pierde poder adquisitivo frente a la inflación y castiga el ROA: es costo de oportunidad puro. Un ratio “bueno” puede señalar recursos mal asignados."},
+
+  {t:"classify", q:"Apple 2021: ROE de 150.1%. Del total, ~101 puntos son rentabilidad operativa genuina (margen 25.9%, rotación 1.04x) y ~49 puntos vienen del apalancamiento por recompra de acciones (USD 85 502 M).",
+   sol:"R",
+   why:"FORTALEZA CON RIESGO. El desempeño operativo es real y verificable — no lo niegues. Pero un tercio del ROE depende de que la recompra continúe. No es sostenible ni comparable año a año. Clasificarlo solo “Fortaleza” ignora el riesgo; solo “Debilidad” ignora la operación."},
+
+  {t:"classify", q:"Saga Falabella: prueba ácida 0.61, por debajo de 1. Sin inventarios solo cubre el 61% del pasivo corriente. Periodo promedio de cobro: 2.3 días, porque Banco Falabella liquida las ventas con tarjeta CMR en 48 horas.",
+   sol:"F",
+   why:"FORTALEZA. Una ácida menor a 1 asusta hasta que miras la cobranza: 2.3 días. La empresa convierte ventas en efectivo casi al instante, así que no necesita un colchón de activos líquidos. El ratio bajo describe el modelo de negocio, no una fragilidad."},
+
+  {t:"classify", q:"Alicorp: razón corriente 0.32 y prueba defensiva 0.05 — la liquidez más baja de las seis empresas. Paga a proveedores en 263 días, cobra en 27 y rota inventario en 50. Ciclo de conversión de efectivo: −185 días.",
+   sol:"D",
+   why:"DEBILIDAD — pero por la razón correcta. No es un hueco de tesorería: el capital de trabajo negativo ES el financiamiento de proveedores. El riesgo real no es la insolvencia, es la DEPENDENCIA: con S/ 0.05 de efectivo por sol de deuda corriente, si los proveedores endurecen condiciones no hay margen de reacción. La sostenibilidad depende de terceros."},
+
+  {t:"mc", q:"Cervecería San Juan: solvencia general 1.77, patrimonio 43.60% del activo, endeudamiento 56.40%. Pero razón corriente 0.69 y activos corrientes (36.06%) por debajo de los pasivos corrientes (52.19%). ¿Cuál es el mejor diagnóstico integral?",
+   opts:[
+    "La empresa está en riesgo de quiebra: no puede pagar sus deudas.",
+    "La empresa es sólida: su endeudamiento está dentro del rango de referencia.",
+    "El riesgo está localizado en el tramo corriente del balance y convive con una estructura de largo plazo sólida. No es débil en conjunto.",
+    "Los datos son contradictorios y no permiten un diagnóstico."],
+   sol:2,
+   why:"Ninguno de los dos extremos es correcto. La empresa tiene un problema real (calce de plazos: debe más a corto plazo del que puede cubrir) dentro de una estructura globalmente sana (patrimonio 43.6%). El diagnóstico integral es LOCALIZAR el riesgo, no declarar la empresa buena o mala en bloque."}
+  ]
+},
+
+{
+  id:"d", code:"05", name:"DuPont", pass:.66,
+  desc:"De dónde viene realmente el ROE. La pregunta más probable del examen.",
+  kick:"¿Mejoró el negocio o solo subió el riesgo?",
+  lesson:`
+<h3>El problema del ROE</h3>
+<p>El ROE es el rey de los ratios: cuánto gana el accionista por cada sol que puso. Pero tiene un defecto grave: <strong>puedes subirlo sin mejorar el negocio en absoluto</strong>.</p>
+<p>Imagina una empresa que gana 100 con un patrimonio de 1000: ROE 10%. Si recompra la mitad de sus acciones, el patrimonio baja a 500 y el ROE sube a 20%. <strong>No vendió ni un producto más. No ganó ni un sol más.</strong> Duplicó el ROE con contabilidad.</p>
+<p>Por eso el ROE aislado <strong>no se puede interpretar</strong>. Necesitas abrirlo.</p>
+
+<div class="callout">
+<span class="lab">La descomposición</span>
+<p style="margin:6px 0;font-family:var(--mono);font-size:15px;font-weight:600">ROE = Margen neto × Rotación de activos × Apalancamiento</p>
+<p style="margin:4px 0">Traducido: <strong>Rentabilidad × Eficiencia × Riesgo</strong></p>
+</div>
+
+<h3>Qué mide cada pieza</h3>
+<ul>
+<li><strong>Margen neto</strong> (Utilidad / Ventas) — cuánto ganas por cada venta. Sube si controlas costos o vendes cosas de más valor. <em>Es calidad.</em></li>
+<li><strong>Rotación</strong> (Ventas / Activo) — cuántas veces haces girar tu activo. Sube si vendes más con lo mismo. <em>Es calidad.</em></li>
+<li><strong>Apalancamiento</strong> (Activo / Patrimonio) — cuánto activo mueves por cada sol propio. Sube si te endeudas más o si reduces patrimonio. <em>Es riesgo.</em></li>
+</ul>
+
+<h3>La regla de lectura</h3>
+<div class="vs">
+<div class="si"><em>Mejora de calidad</em>Sube el ROE + suben margen y/o rotación + apalancamiento <strong>estable</strong> → el negocio mejoró de verdad. <strong>Fortaleza.</strong></div>
+<div class="no"><em>Mejora artificial</em>Sube el ROE + margen y rotación planos + sube el <strong>apalancamiento</strong> → el negocio es el mismo con menos patrimonio detrás. <strong>Fortaleza con riesgo.</strong></div>
+</div>
+
+<h3>Los tres casos del PDF</h3>
+<table class="data">
+<thead><tr><th style="width:24%">Empresa</th><th>DuPont</th><th style="width:30%">Veredicto</th></tr></thead>
+<tbody>
+<tr><td><strong>Credicorp</strong><br>ROE 14.98 → 16.08%</td><td class="f">26.38% × 7.87% × 7.21x<br>28.30% × 7.76% × 7.32x</td><td>Todo el alza viene del <strong>margen</strong>. Apalancamiento estable. <strong>Mejora de calidad.</strong></td></tr>
+<tr><td><strong>Apple</strong><br>ROE 61.1 → 150.1%</td><td class="f">21.2% × 0.77 × 3.74<br>25.9% × 1.04 × 5.56</td><td>Margen y rotación suben (real), pero el multiplicador salta de 3.74 a 5.56. <strong>Calidad + riesgo.</strong></td></tr>
+<tr><td><strong>Alicorp</strong><br>ROE ≈15.9 → 33.89%</td><td class="f">≈3.81% ROA × 4.16x<br>6.97% × 0.73 × 6.70x</td><td>El ROA sube 1.25 pp (real), pero el apalancamiento salta de 4.16 a 6.70. <strong>2/3 del salto es riesgo.</strong></td></tr>
+</tbody></table>
+
+<div class="callout tip">
+<span class="lab">Tip — cómo separar calidad de riesgo en 10 segundos</span>
+Calcula el ROE que habrías tenido con el <strong>apalancamiento del año anterior</strong>:<br>
+Alicorp: ROA nuevo (5.06%) × apalancamiento viejo (4.16x) = <strong>21.05%</strong>.<br>
+El ROE real fue 33.89%. Entonces: 21.05 − 15.9 = <strong>5 pp de mejora operativa</strong>, y 33.89 − 21.05 = <strong>12.8 pp de puro apalancamiento</strong>. Dos tercios son riesgo. Eso es una respuesta de 20.
+</div>
+
+<div class="callout warn">
+<span class="lab">Nunca hagas esto</span>
+Reportar un ROE sin descomponerlo. Si escribes “ROE de 150%, excelente rentabilidad”, el profesor sabe que no entendiste nada. Un ROE alto es una <em>pregunta</em>, no una respuesta.
+</div>`,
+  qs:[
+  {t:"mc", q:"¿Cuál es la descomposición DuPont del ROE?",
+   opts:[
+    "ROE = Margen bruto × Rotación de inventarios × Endeudamiento",
+    "ROE = Margen neto × Rotación de activos × Apalancamiento",
+    "ROE = ROA × Margen neto × Rotación",
+    "ROE = Margen operativo × Cobertura de intereses × Solvencia"],
+   sol:1,
+   why:"Margen neto (rentabilidad) × Rotación de activos (eficiencia) × Apalancamiento (riesgo). Las tres se multiplican y el resultado es el ROE. Nota que ROA = Margen × Rotación, así que ROE = ROA × Apalancamiento."},
+
+  {t:"num", q:"Credicorp 2024: margen neto 28.30%, rotación de activos 7.76%, apalancamiento 7.32x. Calcula el ROE.",
+   ctx:"ROE = 0.2830 × 0.0776 × 7.32  →  exprésalo en %",
+   sol:16.07, tol:.4, unit:"%",
+   why:"0.2830 × 0.0776 × 7.32 = 0.1607 → 16.07%. Coincide con el 16.08% reportado. Cuando tu DuPont reproduce el ROE de la matriz, sabes que ninguna de las tres piezas está mal."},
+
+  {t:"mc", q:"Credicorp: margen neto 26.38→28.30%, rotación 7.87→7.76%, apalancamiento 7.21→7.32x, ROE 14.98→16.08%. ¿Cuál es el diagnóstico?",
+   opts:[
+    "La mejora viene del apalancamiento: el banco asumió más riesgo.",
+    "La mejora viene casi toda del margen neto, con apalancamiento estable y rotación en leve caída: es una mejora de calidad.",
+    "No se puede determinar sin conocer el sector.",
+    "La mejora viene de la rotación de activos."],
+   sol:1,
+   why:"El apalancamiento se movió de 7.21 a 7.32 — prácticamente nada. La rotación incluso bajó. La única pieza que subió con fuerza es el margen (+1.9 pp). Conclusión: Credicorp mejoró su ROE gestionando mejor, no arriesgando más. Es el mejor tipo de mejora que existe."},
+
+  {t:"num", q:"Alicorp: el ROA subió de 3.81% a 5.06%. Si el apalancamiento se hubiera quedado en 4.16x (el de 2024), ¿qué ROE habría tenido en 2025?",
+   ctx:"ROE = ROA × Apalancamiento\n(El ROE real fue 33.89%, con apalancamiento de 6.70x)",
+   sol:21.05, tol:.6, unit:"%",
+   why:"5.06% × 4.16 = 21.05%. Compara: ROE real 33.89%. La diferencia — casi 13 puntos — es puro apalancamiento. De los +18 pp que subió el ROE, solo ~5 pp son mejora del negocio. Dos tercios son haber adelgazado el patrimonio."},
+
+  {t:"classify", q:"Alicorp: ROE sube de ~15.9% a 33.89%. El ROA mejora de 3.81% a 5.06% (real), pero el patrimonio cae del 24.04% al 14.93% del activo, elevando el apalancamiento de 4.16x a 6.70x. La propia matriz del grupo describe el ROE como “distorsionado por el altísimo apalancamiento”.",
+   sol:"R",
+   why:"FORTALEZA CON RIESGO. La matriz del grupo lo clasificó “FORTALEZA” a secas — y en la misma celda escribió que está distorsionado. Es una contradicción, y Apple (con el mismo problema) sí está marcada “Fortaleza con riesgo” en ese trabajo. El ROA mejora de verdad, así que no es debilidad; pero 2/3 del ROE depende de un patrimonio adelgazado. Si te toca Alicorp, di esto."},
+
+  {t:"mc", q:"Una empresa sube su ROE de 20% a 30%. Margen neto: sin cambios. Rotación: sin cambios. ¿Qué pasó y cómo lo clasificas?",
+   opts:[
+    "Mejoró la eficiencia operativa. Fortaleza.",
+    "Subió el apalancamiento: el mismo negocio con menos patrimonio detrás. Fortaleza con riesgo, o debilidad si el nivel es insostenible.",
+    "Bajaron los impuestos. Fortaleza.",
+    "Es imposible: si margen y rotación no cambian, el ROE no puede cambiar."],
+   sol:1,
+   why:"Si el ROE = M × R × A y tanto M como R están fijos, el único que pudo moverse es A. La empresa no vendió más ni ganó más por venta: solo puso menos capital propio debajo del mismo activo. El accionista gana más por sol invertido, pero está más expuesto. Nunca lo llames “eficiencia”."}
+  ]
+}
+];
+
+const EXAM = [
+  {t:"order", q:"Ordena los cuatro pasos del diagnóstico.",
+   items:["Diagnóstico","Recomendación","Interpretación","Hallazgo"],
+   sol:["Hallazgo","Interpretación","Diagnóstico","Recomendación"],
+   why:"Hallazgo → Interpretación → Diagnóstico → Recomendación. El PPT lo repite en las diapositivas 7, 12 y 19."},
+
+  {t:"mc", q:"¿Cuál de estas frases NO es un error penalizado por el PPT?",
+   opts:["Copiar cifras","Describir tablas","Explicar la consecuencia de un ratio para el negocio","Recomendar sin sustento"],
+   sol:2,
+   why:"Explicar la consecuencia ES el paso de Diagnóstico: justo lo que el método pide. Los otros tres están en la lista de errores de la diapositiva 11."},
+
+  {t:"num", q:"El endeudamiento del activo es 72%. ¿Cuál es el apalancamiento (Activo/Patrimonio)?",
+   sol:3.57, tol:.06, unit:"x",
+   why:"Patrimonio = 28% del activo. 1/0.28 = 3.57x. Es Saga Falabella, y cuadra con su Deuda/Patrimonio de 2.57 (2.57 + 1 = 3.57)."},
+
+  {t:"better", q:"¿Cuál de las dos es interpretación y no repetición?",
+   a:"El ratio de eficiencia pasó de 49.65% a 52.21%, es decir, aumentó 2.56 puntos porcentuales en el periodo.",
+   b:"Los gastos operativos crecen más rápido que los ingresos por intereses: cada sol que entra financia hoy más estructura que el año pasado, y de persistir erosionará el margen.",
+   sol:"b",
+   why:"La A es el hallazgo más una resta. La B nombra el mecanismo (gastos vs ingresos) y la consecuencia futura (erosión del margen). Es la debilidad nº1 de Credicorp en 2024."},
+
+  {t:"classify", q:"Credicorp: capital de trabajo aproximado de S/ −94 045 258 miles. Negativo, pero mejoró S/ 3 008 510 respecto a 2023. El negocio consiste en transformar depósitos de corto plazo en créditos de largo plazo.",
+   sol:"F",
+   why:"FORTALEZA. En banca el capital de trabajo negativo es estructural, no patológico: es la definición misma de la intermediación financiera. Además el balance bancario no se clasifica en corriente/no corriente bajo NIIF. Lo relevante es la tendencia — y mejora."},
+
+  {t:"num", q:"Una empresa rota inventarios 3.96 veces al año. ¿Cuántos días de inventario tiene?",
+   sol:92, tol:2.5, unit:"días",
+   why:"365 / 3.96 = 92 días ≈ los 91 días que reporta Saga Falabella. Aún elevado para retail: inmoviliza capital de trabajo."},
+
+  {t:"classify", q:"Samsung: endeudamiento global de apenas 23.04%. El 77% del balance se financia con fondos propios y utilidades retenidas, por política corporativa de rechazar deuda de largo plazo.",
+   sol:"D",
+   why:"DEBILIDAD. Un endeudamiento bajísimo suena a prudencia, pero cuesta: se pierde el escudo fiscal (los intereses son deducibles), se encarece el WACC y se limita la expansión que podría financiarse con tasas bajas. Ratio “bueno”, asignación de capital subóptima."},
+
+  {t:"mc", q:"Alicorp: razón corriente 0.32, prueba defensiva 0.05, PMP 263 días, PMC 27 días, DIO 50 días. ¿Cuál es el diagnóstico correcto?",
+   opts:[
+    "Crisis de liquidez inminente: la empresa no puede pagar y va a la quiebra.",
+    "El capital de trabajo negativo es el financiamiento de proveedores. Con un ciclo de efectivo de −185 días opera con dinero ajeno; el riesgo no es la insolvencia sino la dependencia de que esas condiciones se mantengan.",
+    "La liquidez baja se compensa con la alta rotación de inventarios, así que no hay problema alguno.",
+    "Los ratios de liquidez no aplican a empresas de consumo masivo."],
+   sol:1,
+   why:"La liquidez “crítica” y el PMP “excesivo” son el MISMO hecho visto dos veces: el déficit de capital de trabajo es, casi al centavo, el saldo de cuentas por pagar. La D es falsa. La C ignora que solo hay S/0.05 de efectivo por sol de deuda. La A confunde estructura con crisis."},
+
+  {t:"num", q:"Margen neto 25.9%, rotación de activos 1.04x, apalancamiento 5.56x. Calcula el ROE.",
+   ctx:"Es Apple 2021.",
+   sol:149.8, tol:3, unit:"%",
+   why:"0.259 × 1.04 × 5.56 = 1.498 → ~150%, el ROE de Apple en 2021. De esos 150 puntos, ~49 son efecto del apalancamiento por la recompra de USD 85 502 M."},
+
+  {t:"classify", q:"Saga Falabella: el margen neto salta de 4.0% a 6.0%. Las notas revelan que incluye diferencia de cambio por S/ 39 945 y resultado de operación conjunta por S/ 40 167. El margen operativo, en cambio, sube de 6.9% a 8.1% por apalancamiento operativo real.",
+   sol:"R",
+   why:"FORTALEZA CON RIESGO. Hay una mejora genuina debajo — el margen operativo sube porque las ventas crecen más rápido que los gastos. Pero parte del salto del neto es diferencia de cambio: volátil, no recurrente, y ajena a la gestión. Al proyectar hay que aislar ese efecto."},
+
+  {t:"mc", q:"El ROE de una empresa sube y su DuPont muestra: margen ↑, rotación ↑, apalancamiento estable. ¿Cómo lo comunicas?",
+   opts:[
+    "Como una mejora de calidad: la rentabilidad crece por eficiencia y gestión, no por mayor exposición al riesgo.",
+    "Como un resultado excelente sin más matices, porque las tres piezas son favorables.",
+    "Como una mejora artificial que debe corregirse.",
+    "Como un dato que requiere el promedio sectorial para poder interpretarse."],
+   sol:0,
+   why:"Es el caso Credicorp. Cuando el ROE sube por margen y rotación con apalancamiento quieto, la mejora es real y sostenible: la empresa gestiona mejor el mismo riesgo. Ese matiz — “calidad, no riesgo” — es exactamente lo que el DuPont existe para poder decir."},
+
+  {t:"mc", q:"Última. ¿Cuál es la diferencia entre un diagnóstico de 13 y uno de 20?",
+   opts:[
+    "El de 20 tiene más cálculos y más ratios.",
+    "El de 20 usa vocabulario técnico más avanzado.",
+    "El de 20 interpreta el ratio a la luz del modelo de negocio, distingue tendencia de nivel y separa calidad de riesgo, en vez de comparar mecánicamente contra un rango.",
+    "El de 20 incluye tablas y gráficos bien formateados."],
+   sol:2,
+   why:"Más cálculos es “copiar cifras”. Más tablas es “describir tablas”. Más jerga no es más análisis. Lo que separa un 20 es el razonamiento: por qué este número significa esto EN ESTA empresa. Eso es todo lo que has entrenado."}
+];
+
+/* ============================================================
+   ESTADO
+   ============================================================ */
+const S = {xp:0, streak:0, best:0, done:{}, cur:null, qi:0, correct:0, locked:false, log:[]};
+const $ = id => document.getElementById(id);
+
+/* ============================================================
+   HUD + TABLERO
+   ============================================================ */
+function levelOpen(i){ return i===0 || !!S.done[LEVELS[i-1].id]; }
+function examOpen(){ return LEVELS.every(l=>S.done[l.id]); }
+function doneCount(){ return LEVELS.filter(l=>S.done[l.id]).length; }
+
+function hud(){
+  $("hXp").textContent = S.xp;
+  $("hStreak").textContent = S.streak;
+  $("hBest").textContent = S.best;
+  $("hLv").textContent = doneCount()+"/"+LEVELS.length;
+  const total = LEVELS.length + 1;
+  const got = doneCount() + (S.done.exam?1:0);
+  $("hBar").style.width = (got/total*100)+"%";
+}
+
+function board(){
+  const tb = $("rows"); tb.innerHTML = "";
+  LEVELS.forEach((l,i)=>{
+    const open = levelOpen(i), fin = !!S.done[l.id];
+    const tr = document.createElement("tr");
+    tr.className = "row" + (open?"":" locked") + (fin?" done":"");
+    if(open){ tr.tabIndex = 0; }
+    tr.innerHTML = `<td class="code">${l.code}</td>
+      <td><div class="name">${l.name}</div><div class="desc">${l.desc}</div></td>
+      <td class="verdict">${
+        fin ? `<span class="tag ok">${S.done[l.id]}</span>`
+            : open ? `<span class="tag open">Abierto</span>`
+                   : `<span class="tag lock">Bloqueado</span>`}</td>`;
+    if(open){
+      const go = ()=>openLesson(i);
+      tr.onclick = go;
+      tr.onkeydown = e => { if(e.key==="Enter"||e.key===" "){ e.preventDefault(); go(); } };
+    }
+    tb.appendChild(tr);
+  });
+
+  const open = examOpen(), fin = !!S.done.exam;
+  const tr = document.createElement("tr");
+  tr.className = "row" + (open?"":" locked") + (fin?" done":"");
+  if(open) tr.tabIndex = 0;
+  tr.innerHTML = `<td class="code">EX</td>
+    <td><div class="name">Examen final</div><div class="desc">12 preguntas de todo. Sin lección previa — como el lunes.</div></td>
+    <td class="verdict">${
+      fin ? `<span class="tag ok">${S.done.exam}</span>`
+          : open ? `<span class="tag exam">Rendir</span>`
+                 : `<span class="tag lock">Bloqueado</span>`}</td>`;
+  if(open){
+    const go = ()=>startExam();
+    tr.onclick = go;
+    tr.onkeydown = e => { if(e.key==="Enter"||e.key===" "){ e.preventDefault(); go(); } };
+  }
+  $("rows").appendChild(tr);
+  hud();
+}
+
+function show(id){
+  ["board","lesson","quiz","report"].forEach(s=>$(s).classList.toggle("hide", s!==id));
+  window.scrollTo({top:0, behavior:"smooth"});
+}
+
+/* ============================================================
+   LECCIÓN
+   ============================================================ */
+function openLesson(i){
+  const l = LEVELS[i]; S.cur = i;
+  $("lTitle").textContent = l.code + " · " + l.name;
+  $("lKick").textContent = l.kick;
+  $("lBody").innerHTML = l.lesson;
+  show("lesson");
+}
+$("lGo").onclick = ()=>startQuiz(LEVELS[S.cur].qs, LEVELS[S.cur].code+" · "+LEVELS[S.cur].name, LEVELS[S.cur].kick, false);
+$("lBack").onclick = ()=>{ board(); show("board"); };
+
+/* ============================================================
+   QUIZ
+   ============================================================ */
+let Q = null, isExam = false, picked = null, order = [];
+
+// Baraja una copia. Las opciones llevan su índice ORIGINAL en data-i,
+// así que la solución sigue siendo válida sin remapear nada.
+function shuffled(arr){
+  const a = arr.slice();
+  for(let i=a.length-1;i>0;i--){ const j = Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; }
+  return a;
+}
+
+function startQuiz(qs, title, kick, exam){
+  Q = qs; isExam = exam; S.qi = 0; S.correct = 0; S.log = [];
+  $("qTitle").textContent = title;
+  $("qKick").textContent = kick;
+  show("quiz");
+  renderQ();
+}
+function startExam(){ startQuiz(EXAM, "Examen final", "Sin ayudas. Como el lunes.", true); }
+
+const TYPE_LABEL = {mc:"Opción múltiple", order:"Ordenar", num:"Cálculo", classify:"Clasificar", better:"Elegir la mejor"};
+
+function renderQ(){
+  const q = Q[S.qi];
+  picked = null; order = []; S.locked = false;
+  $("qFb").innerHTML = "";
+  $("qNext").textContent = "Comprobar";
+  $("qNext").disabled = true;
+  $("qCount").textContent = `Pregunta ${S.qi+1} / ${Q.length}`;
+  $("qType").textContent = TYPE_LABEL[q.t];
+
+  let h = `<div class="qtext">${q.q}</div>`;
+  if(q.ctx) h += `<div class="qctx">${q.ctx}</div>`;
+
+  if(q.t==="mc"){
+    h += `<div class="opts">` + shuffled(q.opts.map((o,i)=>({o,i}))).map((e,di)=>
+      `<button class="opt" data-i="${e.i}"><span class="bul">${"ABCD"[di]}</span><span>${e.o}</span></button>`).join("") + `</div>`;
+  } else if(q.t==="better"){
+    h += `<div class="opts">` + shuffled([{k:"a",v:q.a},{k:"b",v:q.b}]).map((e,di)=>
+      `<button class="opt" data-i="${e.k}"><span class="bul">${"AB"[di]}</span><span>${e.v}</span></button>`).join("") + `</div>`;
+  } else if(q.t==="classify"){
+    h += `<div class="stamps">
+      <button class="stamp-btn" data-v="F">Fortaleza</button>
+      <button class="stamp-btn" data-v="R">Fortaleza con riesgo</button>
+      <button class="stamp-btn" data-v="D">Debilidad</button></div>`;
+  } else if(q.t==="num"){
+    h += `<div class="inrow">
+      <input id="numIn" type="text" inputmode="decimal" autocomplete="off" placeholder="0.00">
+      <span class="unit">${q.unit||""}</span></div>`;
+  } else if(q.t==="order"){
+    h += `<div class="slots" id="slots"></div><div class="ord" id="ordOpts"></div>`;
+  }
+
+  $("qHost").innerHTML = h;
+  if(q.t==="order") drawOrder(q);
+  rebind(q);
+}
+
+function rebind(q){
+  const host = $("qHost");
+  if(q.t==="mc" || q.t==="better"){
+    host.querySelectorAll(".opt").forEach(b=> b.onclick = ()=>{
+      if(S.locked) return;
+      picked = q.t==="mc" ? +b.dataset.i : b.dataset.i;
+      host.querySelectorAll(".opt").forEach(x=>{x.style.borderColor="";x.style.borderWidth="1px"});
+      b.style.borderColor="var(--ink)"; b.style.borderWidth="2px";
+      $("qNext").disabled = false;
+    });
+  }
+  if(q.t==="classify"){
+    host.querySelectorAll(".stamp-btn").forEach(b=> b.onclick = ()=>{
+      if(S.locked) return;
+      picked = b.dataset.v;
+      host.querySelectorAll(".stamp-btn").forEach(x=>x.classList.remove("on"));
+      b.classList.add("on");
+      $("qNext").disabled = false;
+    });
+  }
+  if(q.t==="num"){
+    const inp = $("numIn");
+    if(inp){
+      inp.oninput = ()=>{ $("qNext").disabled = inp.value.trim()===""; };
+      inp.onkeydown = e => { if(e.key==="Enter" && !$("qNext").disabled) check(); };
+      setTimeout(()=>inp.focus(),60);
+    }
+  }
+}
+
+function drawOrder(q){
+  const slots = $("slots"), opts = $("ordOpts");
+  if(!slots||!opts) return;
+  slots.innerHTML = q.sol.map((_,i)=>{
+    const v = order[i];
+    return `<div class="slot ${v?"full":""}">${v||("Paso "+(i+1))}</div>`;
+  }).join("");
+  opts.innerHTML = q.items.map(it=>{
+    const used = order.includes(it);
+    return `<button class="opt" data-v="${it}" ${used?"disabled":""} style="${used?"opacity:.35":""}">
+      <span class="bul">${order.includes(it)? order.indexOf(it)+1 : "·"}</span><span>${it}</span></button>`;
+  }).join("");
+  opts.querySelectorAll(".opt").forEach(b=> b.onclick = ()=>{
+    if(S.locked || b.disabled) return;
+    order.push(b.dataset.v);
+    drawOrder(q);
+    $("qNext").disabled = order.length !== q.sol.length;
+  });
+  if(order.length){
+    const undo = document.createElement("button");
+    undo.className = "btn ghost"; undo.style.marginTop="8px"; undo.style.fontSize="12px"; undo.style.padding="7px 13px";
+    undo.textContent = "Deshacer";
+    undo.onclick = ()=>{ if(S.locked) return; order.pop(); drawOrder(q); $("qNext").disabled = order.length!==q.sol.length; };
+    opts.appendChild(undo);
+  }
+}
+
+function fireStamp(v, ok){
+  const el = $("stamp");
+  const map = {F:["FORTALEZA","var(--haber)"], D:["DEBILIDAD","var(--debe)"], R:["CON RIESGO","var(--aten)"]};
+  const [txt,col] = map[v] || ["",""];
+  el.textContent = ok ? txt : "REVISAR";
+  el.style.color = ok ? col : "var(--debe)";
+  el.classList.remove("go"); void el.offsetWidth; el.classList.add("go");
+}
+
+function check(){
+  if(S.locked) return;
+  const q = Q[S.qi];
+  let ok = false, shown = "";
+
+  if(q.t==="mc"){ ok = picked===q.sol; }
+  else if(q.t==="better"){ ok = picked===q.sol; }
+  else if(q.t==="classify"){ ok = picked===q.sol; fireStamp(q.sol, ok); }
+  else if(q.t==="num"){
+    const raw = $("numIn").value.trim().replace(",", ".").replace(/[%xX\s]/g,"");
+    const v = parseFloat(raw);
+    ok = !isNaN(v) && Math.abs(v - q.sol) <= q.tol;
+    shown = isNaN(v) ? "—" : v;
+  }
+  else if(q.t==="order"){ ok = order.every((v,i)=> v===q.sol[i]); }
+
+  S.locked = true;
+  if(ok){
+    S.correct++;
+    S.streak++;
+    S.best = Math.max(S.best, S.streak);
+    const bonus = Math.min(S.streak, 5);
+    S.xp += 10 * bonus;
+  } else {
+    S.streak = 0;
+  }
+  S.log.push({q:q.q, ok});
+
+  // marcar visualmente
+  const host = $("qHost");
+  if(q.t==="mc"){
+    host.querySelectorAll(".opt").forEach(b=>{
+      const i = +b.dataset.i; b.disabled = true;
+      if(i===q.sol) b.classList.add("right");
+      else if(i===picked) b.classList.add("wrong");
+      else b.classList.add("muted");
+    });
+  } else if(q.t==="better"){
+    host.querySelectorAll(".opt").forEach(b=>{
+      b.disabled = true;
+      if(b.dataset.i===q.sol) b.classList.add("right");
+      else if(b.dataset.i===picked) b.classList.add("wrong");
+    });
+  } else if(q.t==="classify"){
+    host.querySelectorAll(".stamp-btn").forEach(b=>{ b.disabled=true; if(b.dataset.v!==picked) b.style.opacity=".4"; });
+  } else if(q.t==="order"){
+    $("slots").innerHTML = q.sol.map((s,i)=>{
+      const mine = order[i], good = mine===s;
+      return `<div class="slot full" style="border-color:${good?"var(--haber)":"var(--debe)"};background:${good?"var(--haber-bg)":"var(--debe-bg)"};color:${good?"var(--haber)":"var(--debe)"}">${s}</div>`;
+    }).join("");
+    $("ordOpts").innerHTML = "";
+  } else if(q.t==="num"){
+    $("numIn").disabled = true;
+    $("numIn").style.borderColor = ok ? "var(--haber)" : "var(--debe)";
+    $("numIn").style.background = ok ? "var(--haber-bg)" : "var(--debe-bg)";
+  }
+
+  const bonusTxt = ok && S.streak>1 ? ` · racha ×${Math.min(S.streak,5)}` : "";
+  $("qFb").innerHTML = `<div class="fb ${ok?"ok":"no"}">
+    <b>${ok ? "Correcto" + bonusTxt : "Incorrecto"}</b>
+    ${!ok && q.t==="num" ? `Respondiste <span class="num">${shown}</span> · la respuesta es <span class="num">${q.sol}${q.unit?" "+q.unit:""}</span>` : ""}
+    <div class="why">${q.why}</div></div>`;
+
+  $("qNext").textContent = S.qi < Q.length-1 ? "Siguiente →" : "Ver resultado";
+  $("qNext").disabled = false;
+  hud();
+}
+
+$("qNext").onclick = ()=>{
+  if(!S.locked){ check(); return; }
+  if(S.qi < Q.length-1){ S.qi++; renderQ(); }
+  else finish();
+};
+$("qQuit").onclick = ()=>{ board(); show("board"); };
+
+/* ============================================================
+   RESULTADO
+   ============================================================ */
+function finish(){
+  const total = Q.length, pct = S.correct/total;
+  const p20 = Math.round(pct*20*10)/10;
+
+  if(isExam){
+    S.done.exam = p20 >= 13 ? "APROBADO" : "OBSERVADO";
+  } else {
+    const l = LEVELS[S.cur];
+    if(pct >= l.pass) S.done[l.id] = S.correct+"/"+total;
+  }
+
+  let verdict, col;
+  if(p20 >= 18){ verdict="Sobresaliente"; col="var(--haber)"; }
+  else if(p20 >= 14){ verdict="Aprobado"; col="var(--haber)"; }
+  else if(p20 >= 11){ verdict="Justo — repasa"; col="var(--aten)"; }
+  else { verdict="Insuficiente"; col="var(--debe)"; }
+
+  const passed = isExam ? p20>=13 : pct>=LEVELS[S.cur].pass;
+  const title = isExam ? "Matriz de Diagnóstico — Examen final" : LEVELS[S.cur].name;
+
+  const rows = S.log.map((e,i)=>
+    `<tr><td>${i+1}. ${e.q.length>72 ? e.q.slice(0,72)+"…" : e.q}</td>
+     <td style="color:${e.ok?"var(--haber)":"var(--debe)"}">${e.ok?"✓":"✗"}</td></tr>`).join("");
+
+  const nextMsg = isExam
+    ? (passed ? "Estás listo para el lunes. Si quieres afinar, vuelve a los niveles donde fallaste."
+              : "Aún no. Repite los niveles donde fallaste y vuelve al examen: la nota no cuenta hasta que la entiendas.")
+    : (passed ? "Nivel superado. El siguiente ya está abierto en el tablero."
+              : `Necesitas ${Math.ceil(LEVELS[S.cur].pass*Q.length)}/${Q.length} para abrir el siguiente. Relee la lección y reinténtalo — no es castigo, es que este nivel sostiene los que vienen.`);
+
+  $("report").innerHTML = `
+  <div class="report">
+    <div class="report-head">
+      <div class="t">${title}</div>
+      <div class="s">${isExam?"Evaluación integral · Unidad IV":"Práctica de nivel"} · ${S.correct} de ${total} correctas</div>
+    </div>
+    <div class="score" style="color:${col}">${p20.toFixed(1)}</div>
+    <div class="verdict-big" style="color:${col}">${verdict}</div>
+    <table class="brk"><tbody>${rows}
+      <tr><td><strong>Puntos acumulados</strong></td><td>${S.xp}</td></tr>
+      <tr><td><strong>Mejor racha</strong></td><td>${S.best}</td></tr>
+    </tbody></table>
+  </div>
+  <div class="callout ${passed?"tip":"warn"}" style="margin-top:16px">
+    <span class="lab">${passed?"Siguiente paso":"Todavía no"}</span>${nextMsg}
+  </div>
+  <div class="acts">
+    <button class="btn" id="rBoard">Volver al tablero</button>
+    <button class="btn ghost" id="rAgain">Repetir ${isExam?"examen":"nivel"}</button>
+  </div>`;
+
+  $("rBoard").onclick = ()=>{ board(); show("board"); };
+  $("rAgain").onclick = ()=> isExam ? startExam() : startQuiz(LEVELS[S.cur].qs, LEVELS[S.cur].code+" · "+LEVELS[S.cur].name, LEVELS[S.cur].kick, false);
+
+  board();
+  show("report");
+}
+
+$("fReset").onclick = ()=>{
+  S.xp=0; S.streak=0; S.best=0; S.done={}; S.log=[];
+  board(); show("board");
+};
+
+board();
+</script>
+</body>
+</html>
